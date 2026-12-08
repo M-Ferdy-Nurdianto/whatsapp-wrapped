@@ -10,7 +10,10 @@ import {
   Play,
   RotateCcw,
   SlidersHorizontal,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
+import { soundEngine } from '../lib/audio';
 import type { ChatStats } from '../lib/stats/types';
 import { THEMES, type ThemeConfig, type ThemeId } from '../lib/themes';
 import {
@@ -64,6 +67,7 @@ export const StoryPlayer: React.FC<StoryPlayerProps> = ({
 }) => {
   const [currentIdx, setCurrentIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [isMuted, setIsMuted] = useState(() => soundEngine.isMuted());
   const [progress, setProgress] = useState(0);
   const [themeId, setThemeId] = useState<ThemeId>('ink');
   const [isExporting, setIsExporting] = useState(false);
@@ -132,19 +136,39 @@ export const StoryPlayer: React.FC<StoryPlayerProps> = ({
   };
 
   const goNext = useCallback(() => {
+    soundEngine.startBacksound();
+    soundEngine.playSlideChange('next');
     setCurrentIdx((prev) => (prev < totalSlides - 1 ? prev + 1 : prev));
     setProgress(0);
   }, [totalSlides]);
 
   const goPrev = useCallback(() => {
+    soundEngine.startBacksound();
+    soundEngine.playSlideChange('prev');
     setCurrentIdx((prev) => (prev > 0 ? prev - 1 : 0));
     setProgress(0);
   }, []);
 
   const jumpTo = (index: number) => {
+    soundEngine.startBacksound();
+    soundEngine.playPop();
     setCurrentIdx(index);
     setProgress(0);
   };
+
+  useEffect(() => {
+    soundEngine.startBacksound();
+    return () => {
+      soundEngine.stopBacksound();
+    };
+  }, []);
+
+  useEffect(() => {
+    const id = slides[currentIdx]?.id;
+    if (id === 'summary' || id === 'awards') {
+      soundEngine.playChime();
+    }
+  }, [currentIdx, slides]);
 
   // Keep the index valid when the picker removes slides.
   useEffect(() => {
@@ -487,19 +511,43 @@ export const StoryPlayer: React.FC<StoryPlayerProps> = ({
 
         {/* Bottom action bar */}
         <div className="flex w-full max-w-[400px] flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setIsPaused((p) => !p)}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold transition-colors hover:border-signal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-            aria-pressed={isPaused}
-          >
-            {isPaused ? (
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {isPaused ? 'Lanjut' : 'Pause'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.startBacksound();
+                soundEngine.playPop();
+                setIsPaused((p) => !p);
+              }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-bold transition-colors hover:border-signal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+              aria-pressed={isPaused}
+            >
+              {isPaused ? (
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {isPaused ? 'Lanjut' : 'Pause'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundEngine.startBacksound();
+                const nextMuted = soundEngine.toggleMute();
+                setIsMuted(nextMuted);
+                if (!nextMuted) soundEngine.playPop();
+              }}
+              aria-label={isMuted ? 'Nyalakan suara' : 'Bisukan suara'}
+              aria-pressed={isMuted}
+              className="inline-flex min-h-10 items-center justify-center rounded-full border border-line bg-surface px-3 py-2 text-xs font-bold transition-colors hover:border-signal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+            >
+              {isMuted ? (
+                <VolumeX className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 text-signal" aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
           <div className="flex items-center gap-2">
             <button
