@@ -18,11 +18,20 @@ interface UploadPageProps {
   error: string | null;
 }
 
-const STEPS = [
-  'Buka chat di WhatsApp, ketuk menu, lalu pilih Ekspor chat.',
-  'Pilih "Sertakan media" kalau ingin galeri foto dan video ikut muncul.',
-  'Simpan file .zip (atau .txt) dan unggah di sini.',
-];
+const TUTORIAL_STEPS: Record<'android' | 'ios', string[]> = {
+  android: [
+    'Buka chat atau grup di WhatsApp, lalu ketuk ikon titik tiga di pojok kanan atas.',
+    'Pilih Lainnya > Ekspor chat.',
+    'Pilih "Sertakan media" agar galeri foto/video ikut muncul (hasil berupa .zip), atau "Tanpa media" untuk .txt saja.',
+    'Simpan file ke HP/Google Drive, lalu unggah di kolom sebelah.',
+  ],
+  ios: [
+    'Buka chat atau grup di WhatsApp, lalu ketuk nama kontak/grup di bagian atas.',
+    'Gulir ke bawah dan pilih Ekspor Chat.',
+    'Pilih "Lampirkan Media" untuk hasil .zip (foto & video ikut terbaca) atau "Tanpa Media" untuk .txt.',
+    'Pilih Simpan ke File (Save to Files), lalu unggah file tersebut di sini.',
+  ],
+};
 
 export const UploadPage: React.FC<UploadPageProps> = ({
   onFileSelected,
@@ -33,6 +42,7 @@ export const UploadPage: React.FC<UploadPageProps> = ({
   error,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
+  const [platform, setPlatform] = useState<'android' | 'ios'>('android');
   const inputRef = useRef<HTMLInputElement>(null);
   const prefersReducedMotion = useReducedMotion();
 
@@ -110,11 +120,37 @@ export const UploadPage: React.FC<UploadPageProps> = ({
             </div>
 
             <div className="mt-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
-                Cara export
-              </p>
-              <ol className="mt-2 space-y-2">
-                {STEPS.map((step, index) => (
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted">
+                  Tutorial export chat
+                </p>
+                <div className="inline-flex rounded-lg border border-line bg-surface p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setPlatform('android')}
+                    className={`rounded-md px-2.5 py-1 transition-colors ${
+                      platform === 'android'
+                        ? 'bg-surface-2 text-paper'
+                        : 'text-muted hover:text-paper'
+                    }`}
+                  >
+                    Android
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPlatform('ios')}
+                    className={`rounded-md px-2.5 py-1 transition-colors ${
+                      platform === 'ios'
+                        ? 'bg-surface-2 text-paper'
+                        : 'text-muted hover:text-paper'
+                    }`}
+                  >
+                    iOS
+                  </button>
+                </div>
+              </div>
+              <ol className="mt-3 space-y-2.5">
+                {TUTORIAL_STEPS[platform].map((step, index) => (
                   <li key={step} className="flex gap-3 text-xs leading-relaxed text-muted">
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-line bg-surface font-display text-[11px] text-paper">
                       {index + 1}
